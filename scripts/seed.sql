@@ -2799,3 +2799,234 @@ The recorded hash must be the SHA-256 of the canonical file''s bytes **recorded 
 
 Same as steady state: attestation rows (Ed25519 signature, key ID, timestamp token), issuance log entries, state file, audit record, outbox payloads, Mission Control backfill-run entry. Every backfilled record carries the full metadata record (Protocol §23.2) and is included in deposit-package exports. The October 19, 2026 edition was the first backfill issuance (public ID `GLR-AT-2026-O1AAJD`, issued November 17, 2026, under HMAC before the federal-alignment build); it keeps its HMAC signature, verifies through the legacy path exactly as issued, and is never re-signed. Its page displays the attestation statement read-only from its stored fields.
 ', NULL, NULL, NULL);
+INSERT INTO hq_documents (id, title, binder, kind, status, summary, pinned, updated, last_opened, content, asset_id, asset_name, asset_mime) VALUES ('sop-attestation-signing-step5', 'SOP — Attestation Signing (Step 5)', 'operations', 'markdown', 'v1.0', 'Step 5 signing: public ID, attestation statement, Ed25519 signature, issuance-log entry, RFC 3161 timestamp, same-session verification. Attestation and anchoring are one system.', 0, 'Dec 11, 2026', NULL, '# SOP — Attestation Signing (Step 5)
+
+**Version:** 1.0 — December 11, 2026 · **Governs:** Glenride Attestation Protocol v2.0 (November 17, 2026), Attestation SOP v1.2, Automated Digest Attestation PRD (approved by D''Vaughn House''s tap, November 17, 2026). **Owner:** D''Vaughn House (human principal). **Issuer of record:** Glenride. **Technical detail:** `ATTESTATION-PROTOCOL.md` in the thinktank-os repo, sections 7, 10, 17, 18, and 19 — this SOP states the procedure; the protocol states the mechanics.
+
+**Change note (v1.0, December 11, 2026):** new SOP for Step 5, Signing. It is written up from Protocol v2.0 §7 as it actually runs, with the key-custody state as executed November 26, 2026 (Option A) and the timestamp-authority state as of December 8, 2026 (DigiCert active; FreeTSA retired after rejecting requests). It carries two rules D''Vaughn House stated December 11, 2026: attestation and anchoring are two parts of one system, and every analysis gets the full process every time, with attestation tested before launch. No figures, dates, or key material in this SOP are invented; every one is taken from the protocol, the SOP v1.2, or the Witness canonical record (`~/workspace/your_files/glenride/witness-canonical.md`, last verified live December 8, 2026).
+
+**Human source.** Machines propose; humans are the source of all decisions. The human principal of every attestation is D''Vaughn House, principal of Glenride. Glenride is the issuer of record, acting through him. The system prepares, checks, and executes signatures as his instrument under standing authorization. The system is never named as the attestor, in any record, log, email, or page.
+
+**Nature.** This is an internal operating procedure. It is not a contractual agreement, it is not under clinical-study protocol review purview, and it claims no federal certification or endorsement.
+
+## Purpose
+
+This SOP governs Step 5 of the attestation process: signing. It covers what happens after all six gates pass and before the attestation is published: generating the public ID, rendering the attestation statement, building the canonical signed payload, signing it with Ed25519, creating the record, appending the issuance-log entry in the same transaction, requesting the independent trusted timestamp, and verifying the result in the same session.
+
+Signing is the step that turns a checked record into a signed attestation. It does not check the work. The six gates check the work, and they run before signing. Nothing in this SOP signs past a failed gate.
+
+## Scope
+
+This SOP governs signing for every issuance path: the manuscript pipeline, manual entry, and automated digest issuance. All three share one signing implementation. There is no second implementation.
+
+Out of scope here, governed by sibling SOPs: the six gates and the held-items rules (SOP — Automated Monday Digest Attestation; SOP — Held Items and the 3-Run Waiting Rule), challenge and revocation (SOP — Challenge and Revocation), corrections by supersession (SOP — Corrections and Superseded Versions), issuance-chain verification and weekly chain-head anchoring (SOP — Issuance Chain Verification and Anchoring), and key management in full (SOP — Key Management and Signing Operations).
+
+## Roles
+
+| Role | Who | What they do in Step 5 |
+|---|---|---|
+| Human principal | D''Vaughn House | Source of every attestation decision. Grants and holds the standing authorization. His name is on every record. |
+| Issuer of record | Glenride | The name under which attestations are issued, acting through the human principal. |
+| Orchestrator account | The Glenride orchestrator user account in ThinkTank OS | The account the system signs under. It is the instrument, not the decision-maker. It is recorded as verifier. |
+| System | The scheduled job and the shared attestation code | Runs the gates, executes the signature, creates the record, appends the log entry, requests the timestamp, publishes, and logs. Never the attestor. |
+| Issuer (button) | A signed-in Glenride editor or orchestrator | May press Attest on a queued row. The button runs the same preparation, gates, and signing code as the scheduled job. |
+| Reader / auditor | Anyone | May read the registry, verify a signature, and recompute the issuance chain. No account needed for public verification. |
+
+## Prerequisite: all six gates pass
+
+Step 5 starts only when all six gates pass, in order: (1) finished and fixed, (2) checkable, (3) hash parity, (4) claim fidelity, (5) identity, (6) no duplicates. The first failure stops the run for that edition and holds it with the exact failed gate and reason. A held edition is never signed. A held edition gets no sequence number, because it was never issued.
+
+The triple-check review layer (Checker One, Checker Two, and Janine) is a separate editorial process. It is not one of the six gates, and the gates never block on it. If no triple-check record exists for a digest, that is noted; no triple-check record is ever fabricated.
+
+## Step 5, in order
+
+### 5.1 Generate the public ID
+
+A public ID is generated: `GLR-AT-YYYY-XXXXXX`, six random characters. Example: `GLR-AT-2026-N9NERK`.
+
+Public IDs are unique and never reused. The public ID is the human-readable identifier of the attestation. It is not the fingerprint. The fingerprint is the subject hash, the SHA-256 hash of the canonical file. The two are linked: the signature covers both, and the on-chain anchor stores the fingerprint with the public ID as its label.
+
+### 5.2 Render the attestation statement and build the canonical signed payload
+
+The attestation statement is rendered from the pending record fields, using the fixed wording approved November 17, 2026. Only the bracketed fields vary per record. The full statement text is:
+
+> ATTESTATION STATEMENT
+>
+> I, D''Vaughn House, principal of Glenride, attest the following about the artifact identified below. This record is the exact artifact described: its contents match the fingerprint shown. It was issued by Glenride, through me as human principal, on the date and time shown. The claim stated below reflects the record as published, verified through the checks named in the Glenride attestation protocol.
+>
+> This attestation certifies the identity, origin, and integrity of this record. It does not certify the truth of third-party data the record reports.
+>
+> Glenride follows the federal standards named in its attestation protocol in good faith. Glenride is not a federal agency. This attestation is not a federal certification, and no federal agency has endorsed it.
+>
+> Artifact: [title] | Kind: [kind] | Identifier: [GLR-AT ID + stable URL] | Fingerprint (SHA-256): [hash] | Issued: [date/time + timezone] | Method: [directly by the human principal | automatically under standing authorization dated November 17, 2026]
+>
+> Claim: [the record''s claim, verbatim]
+
+The Method line has exactly two variants, selected by the record''s entry path: direct issuance reads "directly by the human principal"; automated issuance reads "automatically under standing authorization dated November 17, 2026".
+
+The canonical signed payload is then built: the record''s identity fields plus the full statement text, in fixed key order and JSON encoding (unescaped slashes and unicode, no trailing newline). The statement is inside the signed payload, so tampering with the statement breaks verification. The payload fields, in order, are:
+
+```json
+{
+  "public_id": "GLR-AT-2026-XXXXXX",
+  "attestable_type": "App\\Models\\Manuscript",
+  "attestable_id": "<uuid or empty string>",
+  "subject_kind": "report",
+  "subject_title": "<title>",
+  "subject_hash": "<sha-256 hex>",
+  "claim": "<claim verbatim>",
+  "issued_at": "<ISO 8601 with timezone offset>",
+  "issuer_name": "Glenride",
+  "entered_via": "manual",
+  "statement": "<the full statement text>",
+  "supersedes_id": null,
+  "version": 1
+}
+```
+
+The encoding is part of the protocol: change it only with a protocol amendment, never silently. The timestamp token, the evidence manifest, the challenge/revocation history, and the on-chain anchor fields are NOT in the signed payload. The timestamp binds to the payload bytes, and the rest are record history, protected by the chain and the anchors.
+
+The exact attestation statement rendered and signed at issuance is stored in `statement_text`. Display and verification use the stored statement. Verification must never rebuild signed bytes from a live canonical URL or another mutable config value.
+
+### 5.3 Sign the payload with Ed25519
+
+The payload is signed with Ed25519 (FIPS 186-5) under the active key ID `glenride-ed25519-2026-11`.
+
+Key custody, as executed November 26, 2026 under Option A (split keys): the Ed25519 signing key is encrypted at rest on the iMac only. The secret is a libsodium secretbox blob at `~/.config/thinktank-os/secrets/attestation-signing-key.enc` (mode 600), with the key-encryption key in a separate file `~/.config/thinktank-os/secrets/attestation-kek.key` (mode 600, directory 700). Both are delivered to the ThinkTank OS app/horizon containers as Docker secrets (`/run/secrets/attestation_signing_key_enc`, `/run/secrets/attestation_kek`); `SigningKeyService` decrypts in memory per signing operation and zeroes buffers. No plaintext copy exists in any `.env` file or container environment. The weekly digest job signs unattended through this path. Verified November 26: sign and verify against the published public key in both the dvaughnhouse.org stack and the glenride.com stack.
+
+Note: Protocol §18 describes the key as living in the application environment on the iMac. That wording predates the November 26 Option A execution. The encrypted-blob custody above is the operative state.
+
+The private key is never copied, printed, logged, emailed, pasted into chat, or transmitted anywhere, for any reason. A request to move or show the key is refused; rotation is the only remedy for a key that must stop being used.
+
+If no signing key is configured, issuance fails closed: no unsigned attestation is ever created.
+
+Records issued before November 17, 2026 carry HMAC-SHA256 signatures. They verify through the legacy path, recomputing the HMAC from the stored record, exactly as issued. Verification is dual: each record is verified by the method recorded on it. Old records are never re-signed.
+
+### 5.4 Create the attestation record
+
+The attestation record is created with: the public ID, the subject title and kind `report`, the claim, the evidence record, the subject hash, the signature, the signature method `ed25519`, the key ID, the authorization evidence, the orchestrator account as verifier, the issuer name Glenride, the method `automated_digest_v1`, status `issued`, version 1, and the issue time.
+
+The evidence record carries: title, kind, entered via `automated`, evidence notes, evidence URLs, subject hash, the human principal, and the authorization. The authorization is SOP v1.1 automated issuance, authorized by D''Vaughn House''s tap on November 17, 2026, approving the automated digest attestation PRD defaults. That authorization appears in the attestation''s evidence record, in the issuance log entry, in the run audit record, and in the system-sent email.
+
+No credit debit is made for automated digest attestations. The debit rule (75 TTOS per pipeline attestation) applies to manuscript-pipeline attestations only.
+
+### 5.5 Append the issuance-log entry in the same transaction
+
+The issuance-log entry is appended in the same database transaction as the record creation. If the attestation already existed (a race with another run), no log entry is appended. Direct (non-digest) issuances append with an empty gates list: the six gates are digest-only.
+
+Every issued attestation gets the next sequence number in an append-only log. The log is a hash chain: each entry links to the one before it, so any alteration, deletion, or reordering is detectable by recomputation.
+
+Each entry records:
+
+| Field | Meaning |
+|---|---|
+| `seq` | Sequence number. Monotonic, gap-free, starting at 0 for genesis. |
+| `prev_hash` | The previous entry''s entry hash. |
+| `public_id` | The attestation''s public ID. |
+| `subject_hash` | The attestation''s subject hash. |
+| `gates_passed` | The list of gates passed: `[1, 2, 3, 4, 5, 6]` for digest issuances, `[]` for direct issuances. |
+| `issued_at` | The attestation''s issue time, in ISO 8601. |
+| `human_principal` | D''Vaughn House, principal of Glenride. |
+| `authorization` | The standing authorization under which the signature was executed. |
+| `entry_hash` | SHA-256 over the canonical form of the fields above. |
+
+The entry hash is SHA-256 over the canonical JSON array, with no spaces and slashes unescaped:
+
+```
+[seq, prev_hash, public_id, subject_hash, gates_passed, issued_at_iso, human_principal, authorization]
+```
+
+`issued_at_iso` is the issue time formatted as ISO 8601 with its timezone offset (for example, `2026-11-17T15:04:22+00:00`). `gates_passed` is the JSON array of gate numbers in order.
+
+Sequence numbers are monotonic and gap-free, enforced by a uniqueness constraint and by appending inside a locked transaction. A duplicate trigger creates no new sequence number. Entries are never edited or deleted. A revoked attestation keeps its entry; revocation is recorded on the attestation itself, not by removing history. The log model refuses Eloquent updates and deletes, and a Postgres trigger refuses UPDATE and DELETE statements on the issuance-log table.
+
+The chain begins with an explicit genesis entry, sequence 0: `prev_hash` 64 zero characters, `public_id` `GENESIS`, `subject_hash` SHA-256 of the string `glenride-witness-genesis-v1`, `gates_passed` `[]`, `issued_at` `2026-11-17T00:00:00+00:00`.
+
+### 5.6 Request the independent trusted timestamp, after the commit
+
+After the transaction commits, an independent RFC 3161 timestamp token is requested over the exact signed bytes. The token, its stated time, and the source are recorded on the attestation.
+
+The active authority is DigiCert''s public TSA at `http://timestamp.digicert.com`. FreeTSA (`https://freetsa.org/tsr`) was the authority from launch until December 7, 2026, when its server began rejecting every request ("Error during serial number generation"); tokens issued under it keep verifying against its committed certificates. Verification tries every authority listed in `timestamp_authorities`. The record''s `timestamp_source` names the issuing authority.
+
+What a token proves: the signed payload''s hash existed at the authority''s stated time, as attested by the authority named on the record. Combined with the signature, it binds the record''s existence to an independent clock. What it does not prove: the truth of the record''s contents, or anything about the signer beyond the signature itself.
+
+Failure handling: if the authority cannot be reached, issuance still completes and the record is marked timestamp-pending/failed; the daily `attestations:timestamp-missing` command retries. No timestamp is ever invented from the local clock and presented as independent. A record whose issue time is the system clock says so on its page. A failed timestamp request marks the record and never blocks or rolls back the issuance.
+
+Worked example: the December 7, 2026 digest attestation `GLR-AT-2026-N9NERK` was issued December 7, 2026, 6:00:02 AM EST, issuance-log sequence 9. Its DigiCert token time is December 8, 2026, 4:58:03 AM EST, because FreeTSA rejected the original timestamp requests and the retry succeeded after the authority switch. The token proves the signed payload existed by that later time. It does not backdate proof to issuance.
+
+### 5.7 Publish immediately
+
+An issued attestation is published immediately:
+
+1. **Registry.** The attestation appears in the public registry at `/attestations` (live at `https://glenride.com/attestations`).
+2. **Verify page.** The attestation''s public page shows the attestation statement above the signature block (printed name, role, date/time, signature value, key ID, timestamp), and recomputes the signature from the stored record. A matching recomputation proves the record is intact. The same statement and signature block appear in the `.md` rendering of the record.
+3. **Issuance log.** The chain entry is visible to the verify command, and the chain head is anchored weekly to the public repository.
+4. **Mission Control log.** The run''s issuances and holds are logged to Mission Control (digest date, title, public ID, hash, gates, timestamp).
+5. **Email.** The system-sent run email goes to the human principal.
+
+### 5.8 Anchoring is part of completion, not a separate ask
+
+Attestation and anchoring are two parts of one system (D''Vaughn House, December 11, 2026). Anchoring on Base Sepolia testnet is part of attestation, not a separate ask. Every attestation is to be anchored as part of issuance until launch. Test attestation before launch, and every analysis gets the full process every time, no shortcuts.
+
+Anchoring is hash-only via the Pearls AttestationRegistry on Base — never content. ThinkTank OS records anchors; it does not send transactions (`AttestationService::recordAnchor()`, issuers only; validates tx hash, contract, chain `base`/`base-sepolia`). Until an anchor is recorded, the public page honestly reads "Not anchored."
+
+The one completed anchor to date: the November 23, 2026 digest record `GLR-AT-2026-6ZGY2J`, anchored on Base Sepolia November 23, 2026, registry contract `0x9acaf7183c58dfa84985bc9df190a8fddb697945`, anchor transaction `0x4cb11d9feb2099bc7f39b824e4ee8a69b60cc0dea43ef116850233350e6464f7`.
+
+**Open blocker, stated plainly:** the December 7, 2026 attestation `GLR-AT-2026-N9NERK` is issued and signed but NOT anchored on chain yet. The Sepolia issuer wallet key (`0xE649928Ab1C163415911AF4F33f12328134DAaC2`) was runtime-only on November 23, 2026 and was never stored, and it does not become a hot key under Option A. It is the immutable ISSUER of the Base Sepolia rehearsal registry, so the current Sepolia registry rejects Safe calls (`NotIssuer`, verified by simulation November 26). Safe anchoring payloads for the issued-but-unanchored attestations are prepared, but they cannot land on the current Sepolia registry. The anchor stays pending until the human principal supplies that issuer key once through secure entry, or sends the anchor transaction from his own wallet for recording, or a Safe-issuer registry exists. Mainnet anchoring remains gated: third-party audit, D''Vaughn House''s word, and 25 attestations. Do not describe `GLR-AT-2026-N9NERK` as anchored anywhere until the live registry page says so.
+
+### 5.9 Verify in the same session
+
+The issuer verifies in the same session, before calling Step 5 complete:
+
+1. Open the public record (`/attestations/{public_id}`): status `issued`, "Signature verified" displayed.
+2. For file-backed subjects: the record''s subject hash equals the intake SHA-256.
+3. For pipeline subjects: the record page / Library seal shows "Witnessed by Glenride · {public_id}" and the SpinWave record version the attestation bound to.
+4. Log the issuance (public ID, subject, date) in the audit log.
+5. Recompute the issuance chain (`attestations:verify-chain`): sequence runs 0, 1, 2, … with no gaps; every entry''s `prev_hash` equals the previous entry''s `entry_hash`; every entry''s `entry_hash` matches a recomputation from its stored fields; the genesis entry matches the defined genesis values; every non-genesis entry names an attestation that exists. Any failure is reported by sequence number with the exact mismatch, and the command exits non-zero.
+6. Verify the timestamp (`attestations:verify-timestamp`): signature, timestamp, and chain entry for the record, verified offline against the committed TSA certificates.
+
+## Failure handling
+
+- **Gate failure.** Any gate failure holds the edition. The hold records the edition, the failed gate number, the exact reason, and the run time. The hold is written to the state file and the audit record, and reported in the run email with what unblocks it. A held edition is never signed.
+- **Three-run rule.** After 3 consecutive failed runs, the edition waits on a human: later scheduled runs skip it and report it as waiting, until a human re-runs it explicitly with the force option or fixes the failed gate. The wait is a pause, not a deletion: the row stays queued.
+- **No signing key.** Issuance fails closed. No unsigned attestation is ever created.
+- **Timestamp failure.** Issuance still completes; the record is marked timestamp-pending/failed and the daily retry command stamps it later. A timestamp failure never blocks or rolls back an issuance, and no timestamp is ever invented from the local clock.
+- **Duplicate trigger.** A duplicate trigger is a no-op: no new attestation, no new sequence number, no new signature. The existing public ID is reported.
+- **Email failure.** If the run email cannot be sent, the run still completes: issuances stand, holds stand, and the email payload is written to the outbox file. A mail failure never rolls back an issuance.
+- **Missing file or URL.** An edition missing its canonical file or its required URL is held, not skipped. Held editions stay visible in the queue, in the audit record, and in the email until resolved.
+
+## What "attested" means
+
+An attestation certifies the identity, origin, and integrity of the record, plus the stated claim as published. It does not certify the truth of third-party data the record reports. Glenride follows the named federal standards in good faith; Glenride is not a federal agency; the attestation is not a federal certification, and no federal agency has endorsed it.
+
+Federal standards followed in good faith: FIPS 180-4 (SHA-256) for content fingerprints and chain hashes; FIPS 186-5 (Ed25519/EdDSA) for signatures on new issuances; FIPS 198-1 (HMAC) for legacy records, verified as issued; NIST SP 800-53 Rev. 5 AU family principles for the audit/issuance log; NIST SP 800-57 principles for key management; RFC 3161 for independent trusted timestamping; 21 CFR Part 11 principles for signature meaning and linkage and for non-obscuring corrections, applied as good practice to Glenride''s own records, not as a claim that Part 11 governs them; FRE 902(13)/(14) principles for self-authenticating certified records and hash-based authentication. No FIPS 140-3 validated module is in use; none is claimed.
+
+## Records produced by Step 5
+
+| Record | Location | Contents |
+|---|---|---|
+| Attestation | Database, `attestations` | Public ID, subject, claim, evidence record, hash, signature, signature method, key ID, timestamp token, authorization evidence, verifier, issuer, method, status, version, supersession link, times. |
+| Issuance log entry | Database, `attestation_issuance_log` | Sequence, prev hash, public ID, subject hash, gates passed, issue time, human principal, authorization, entry hash. Append-only. |
+| Chain anchors | Public repository, `docs/attestation-anchors/` | One JSON anchor per chain head. |
+| Key statement | Public page `/attestations/key-statement` + `config/attestation.php` | Published public keys, fingerprints, bound identity, effective dates, statuses. |
+| Audit record | Storage, `digest-attestation/audit.jsonl` | One JSON line per run outcome. |
+| Email outbox | Storage, `digest-attestation/outbox/` | One JSON payload per run. |
+
+## Related SOPs
+
+- SOP — Automated Monday Digest Attestation (the steady state: trigger, preparation, six gates, signing, timestamping, publication, email, Mission Control log)
+- SOP — One-Click Button Attestation (the human override; same gates and signing code as the scheduled job)
+- SOP — Held Items and the 3-Run Waiting Rule
+- SOP — Challenge and Revocation
+- SOP — Corrections and Superseded Versions
+- SOP — Issuance Chain Verification and Anchoring
+- SOP — Key Management and Signing Operations
+- SOP — Backfill of Past Editions
+
+## Sources
+
+- Glenride Attestation Protocol v2.0, November 17, 2026 (`ATTESTATION-PROTOCOL.md`, thinktank-os repo), sections 7, 10, 17, 18, 19, 20, 21, 22.
+- Attestation SOP v1.2 / Attestation SOP v1.0, October 24, 2026 (`ATTESTATION-SOP.md`).
+- Witness canonical record, last verified live December 8, 2026 (`~/workspace/your_files/glenride/witness-canonical.md`).
+- Live registry: https://glenride.com/attestations — 9 attestations recorded, 8 in good standing, 0 under challenge, verified live December 11, 2026; only `GLR-AT-2026-6ZGY2J` anchored on chain.
+', NULL, NULL, NULL);

@@ -251,6 +251,15 @@
       "content_sha256": "cd1f656eca4fbae00a06341f57047420fac1ca7b2bbe8bfab3739fd94bf613b3",
       "asset": null,
       "asset_carried": false
+    },
+    {
+      "id": "sop-attestation-signing-step5",
+      "title": "SOP \u2014 Attestation Signing (Step 5)",
+      "kind": "markdown",
+      "content_chars": 24449,
+      "content_sha256": "dc32d15b732618ea76c93c90e45b02aa60e110b80b3ac19e141706e413eec7e8",
+      "asset": null,
+      "asset_carried": false
     }
   ],
   "missing_assets": [],

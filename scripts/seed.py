@@ -46,6 +46,7 @@ SNAPSHOT = os.path.join(OUT_DIR, "snapshot-2026-11-08.json")
 # listed order. Each file has the same {"documents": [...]} shape.
 ADDITIONS = [
     os.path.join(OUT_DIR, "snapshot-sop-attestation-2026-11-17.json"),
+    os.path.join(OUT_DIR, "snapshot-sop-attestation-signing-2026-12-11.json"),
 ]
 # Vendored binary assets, keyed by document id. An explicit --asset flag
 # always wins over a default. Only small assets belong here: the large
